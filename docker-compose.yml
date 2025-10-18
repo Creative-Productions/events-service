@@ -1,0 +1,40 @@
+version: "3.8"
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: events-service-db
+    environment:
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ticketing_events
+    ports:
+      - "5440:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  events-service:
+    build: .
+    container_name: events-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 3010
+      DATABASE_URL: postgresql://ticketing:password@postgres:5432/ticketing_events
+      VIAJU_API_URL: https://api.viaju.example.com
+      PARAMETRIZATION_SERVICE_URL: http://parametrization-service:3015
+    ports:
+      - "3010:3010"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run dev
+
+volumes:
+  postgres_data:
